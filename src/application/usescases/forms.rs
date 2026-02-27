@@ -4,17 +4,35 @@ use serde_json::Value;
 use uuid::Uuid;
 
 use crate::domain::form::{Form, FormVersion};
+use crate::application::errors::AppError;
 // Definición del repositorio de formulario. No se implementa como se hace
 #[async_trait]
 pub trait FormRepository: Send + Sync {
-    async fn list_by_user(&self, user_id: Uuid) -> anyhow::Result<Vec<Form>>;
-    async fn get_last_version(&self, form_id: Uuid) -> anyhow::Result<Option<i32>>;
-    async fn insert_version(
+    async fn create_form_with_initial_version(
+        &self,
+        form: Form,
+        structure: Value,
+    ) -> Result<Form, AppError>;
+    async fn create_new_version(
         &self,
         form_id: Uuid,
         version: i32,
         structure: Value,
-    ) -> anyhow::Result<FormVersion>;
+    ) -> Result<FormVersion, AppError>;
+    async fn get_version_form(&self, form_id: Uuid, version: i32) -> Result<FormVersion, AppError>;
+    async fn get_last_version_form(&self, form_id: Uuid) -> Result<FormVersion, AppError>;
+    async fn get_versions_form(&self, form_id: Uuid) -> Result<Vec<FormVersion>, AppError>;
+    async fn get_forms_by_user(&self, user_id: Uuid) -> Result<Vec<Form>, AppError>;
+    async fn get_form_by_id(&self, form_id: Uuid) -> Result<Form, AppError>;
+    async fn update_form_version(
+        &self,
+        form_id: Uuid, 
+        version: i32, 
+        structure: Value,
+    ) -> Result<FormVersion, AppError>;
+    async fn archive_form(&self, form_id: Uuid) -> Result<(), AppError>;
+    async fn delete_form(&self, form_id: Uuid) -> Result<(), AppError>;
+
 }
 //Lógica pura de casos de uso -> Aqui no se sabe como se guarda o recupera la información
 pub struct FormUseCase<R: FormRepository> {
@@ -25,18 +43,63 @@ impl<R: FormRepository> FormUseCase<R>{
     pub fn new(repo: R) -> Self {
         Self { repo }
     }
-    pub  async fn list_forms_by_user(&self, user_id: Uuid) -> anyhow::Result<Vec<Form>> {
-        self.repo.list_by_user(user_id).await
-    }
+    pub async fn create_form_with_initial_version(
+        &self,
+        name: String,
+        description: Option<String>,
+        created_by: Uuid,
+        structure: Value,
+    ) -> Result<Form, AppError> {
+        
+        let form = Form {
+            id: Uuid::new_v4(),
+            name,
+            description,
+            created_by,
+        };
+        
+        self.repo.create_form_with_initial_version(form, structure).await
 
-    pub async fn create_form_version(
+        
+    }
+    pub async fn create_new_version(
         &self,
         form_id: Uuid,
         structure: Value,
-    ) -> anyhow::Result<FormVersion> {
-        let last = self.repo.get_last_version(form_id).await?;
-        let version = last.unwrap_or(0) + 1;
+    ) -> Result<FormVersion, AppError> {
         
-        self.repo.insert_version(form_id, version, structure).await
+        self.repo.create_new_version(form_id, 1, structure).await
     }
+    pub async fn get_version_form(&self, form_id: Uuid, version: i32) -> Result<FormVersion, AppError> {
+        self.repo.get_version_form(form_id, version).await
+    }
+    pub async fn get_last_version_form(&self, form_id: Uuid) -> Result<FormVersion, AppError> {
+        self.repo.get_last_version_form(form_id).await
+    }
+    pub async fn get_versions_form(&self, form_id: Uuid) -> Result<Vec<FormVersion>, AppError> {
+        self.repo.get_versions_form(form_id).await
+    }
+    pub async fn get_forms_by_user(&self, user_id: Uuid) -> Result<Vec<Form>, AppError> {
+        self.repo.get_forms_by_user(user_id).await
+    }
+    pub async fn get_form_by_id(&self, form_id: Uuid) -> Result<Form, AppError> {
+        //tracing
+        tracing::info!("Getting form by id usecase: {:?}", form_id);
+        self.repo.get_form_by_id(form_id).await
+    }
+    pub async fn update_form_version(
+        &self,
+        form_id: Uuid,
+        version: i32,
+        structure: Value,
+    ) -> Result<FormVersion, AppError> {
+        self.repo.update_form_version(form_id, version, structure).await
+    }
+    pub async fn archive_form(&self, form_id: Uuid) -> Result<(), AppError> {
+        self.repo.archive_form(form_id).await
+    }
+    pub async fn delete_form(&self, form_id: Uuid) -> Result<(), AppError> {
+        self.repo.delete_form(form_id).await
+    }
+    
 }
