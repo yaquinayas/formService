@@ -4,6 +4,13 @@ Ampliar los casos de uso dado que al migrar solo se pasaron 2 o 3
 
 Se realiza la implementación de los casos.
 
-Validar los endpoints y probar
+Validar los endpoints y probar.
+Se probó el endpoint para obtener formulario por id
 
 Luego implementar la captura de respuestas.
+
+Probar subir respuestas y probar todos los endpoints
+
+Futuro - Responses define domain/repositories/response_repository.rs mientras que forms tiene
+logica en application/usescases/forms.rs
+Actualizar el repo de forms para aplicar CleanArchicture tomando como base el flujo de Responses

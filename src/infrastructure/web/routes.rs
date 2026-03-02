@@ -5,6 +5,11 @@ use super::handlers::forms::{new_form, new_version_form,
      update_form_version, archive_form,
      delete_form};
      
+use super::handlers::responses::{
+    submit_response
+    //list_responses_by_form,
+    //get_response_by_id,
+};
 
 pub fn register_routes(cfg: &mut web::ServiceConfig) {
     cfg.service(
@@ -24,6 +29,15 @@ pub fn register_routes(cfg: &mut web::ServiceConfig) {
             
             .route("/{form_id}/delete", web::delete().to(delete_form))
 
-            ,
+            //rutas respuestas
+            .route("/{form_id}/versions/{version_id}/responses", web::post().to(submit_response)),
+           /* .route(
+                "/{form_id}/responses",
+                web::get().to(list_responses_by_form)
+            )
+            .route(
+                "/{form_id}/responses/{response_id}",
+                web::get().to(get_response_by_id)
+            ) */
     );
 }
