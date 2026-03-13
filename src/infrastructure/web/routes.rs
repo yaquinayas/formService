@@ -14,14 +14,16 @@ use super::handlers::responses::{
 pub fn register_routes(cfg: &mut web::ServiceConfig) {
     cfg.service(
         web::scope("/forms")
-            .route("", web::post().to(new_form))
-            .route("/{form_id}/versions", web::post().to(new_version_form))
+            .route("/{form_id}/versions/{version_id}/responses1", web::post().to(submit_response))
             
-            .route("/{form_id}/version/{version}", web::get().to(version_form))
-            .route("/{form_id}/last_version", web::get().to(last_version_form))
-            .route("/{form_id}/versions", web::get().to(versions_form))
+            .route("", web::post().to(new_form))//tested
+            .route("/{form_id}/versions", web::post().to(new_version_form))//tested
+            
+            .route("/{form_id}/version/{version}", web::get().to(version_form))//tested
+            .route("/{form_id}/last_version", web::get().to(last_version_form))//tested
+            .route("/{form_id}/versions", web::get().to(versions_form))//tested
             .route("/{user_id}/user", web::get().to(list_forms_user))
-            .route("/{form_id}/id", web::get().to(form_by_id))
+            .route("/{form_id}/id", web::get().to(form_by_id))//tested
 
 
             .route("/{form_id}/update/{version}", web::put().to(update_form_version))
@@ -30,7 +32,7 @@ pub fn register_routes(cfg: &mut web::ServiceConfig) {
             .route("/{form_id}/delete", web::delete().to(delete_form))
 
             //rutas respuestas
-            .route("/{form_id}/versions/{version_id}/responses", web::post().to(submit_response)),
+            .route("/{form_id}/versions/{version_id}/responses2", web::get().to(submit_response) )
            /* .route(
                 "/{form_id}/responses",
                 web::get().to(list_responses_by_form)

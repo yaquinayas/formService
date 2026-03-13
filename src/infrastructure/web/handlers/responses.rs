@@ -1,48 +1,45 @@
 use actix_web::{post, web, HttpResponse, HttpRequest};
 use uuid::Uuid;
-use serde::Deserialize;
-use serde_json::Value;
+use std::path;
+use std::sync::Arc;
 
-use crate::application::usescases::responses::SubmitResponseUseCase;
-use crate::infrastructure::persistence::sqlx::response_repo::PgResponseRepository;
+use crate::application::usescases::responses::ResponseUseCase;
+use crate::domain::form;
+use crate::infrastructure::persistence::sqlx::response_repo::SqlxResponseRepository;
+use crate::presentation::middleware::auth::AuthExtractor;
 
-#[derive(Deserialize)]
-pub struct SubmitResponsePayload {
-    pub data: Value,
-    pub metadata: Option<Value>,
-}
 
 pub async fn submit_response(
-    pool: web::Data<sqlx::PgPool>,
-    path: web::Path<(Uuid, Uuid)>,
-    payload: web::Json<SubmitResponsePayload>,
-    req: HttpRequest,
+    AuthExtractor(_user): AuthExtractor,
+    path: web::Path<(Uuid, Uuid)>, // (form_id, version_id)
+    payload : web::Json<serde_json::Value>,
+    usecase: web::Data<Arc<ResponseUseCase<SqlxResponseRepository>>>,
 ) -> HttpResponse {
+    //escribir en consola si llega aqui
+        tracing::info!("Received submit_response request with payload: {:?}", payload);
+    //Obtener info de usuario de authextractor
+    let user_id = _user.user_id; // Aquí deberías extraer el user_id del AuthExtractor en lugar de generar uno nuevo
     let (form_id, version_id) = path.into_inner();
 
-    let repo = PgResponseRepository {
-        pool: pool.get_ref().clone(),
-    };
+    let req = payload.into_inner();
+    match usecase
+        .submit_response(
+            form_id,
+            version_id,
+            user_id,
+            req.get("data").cloned().unwrap_or(serde_json::json!({})),
+            req.get("metadata").cloned(),
+           // None, // Aquí podrías extraer la IP del cliente si es necesario
+           // None, // Aquí podrías extraer el User-Agent del cliente si es necesario
+           
 
-    let usecase = SubmitResponseUseCase { repo };
-
-    let result = usecase.execute(
-        form_id,
-        version_id,
-        None, // Aquí podrías extraer el user_id de la sesión o token si es necesario
-        payload.data.clone(),
-        payload.metadata.clone(),
-        req.connection_info().realip_remote_addr().map(String::from),
-        req.headers()
-            .get("User-Agent")
-            .and_then(|h| h.to_str().ok())
-            .map(String::from),
-    ).await;
-
-    match result {
-        Ok(id) => HttpResponse::Created().json(id),
-        Err(_) => HttpResponse::InternalServerError().finish(),
-        
+        )
+        .await
+    {
+    Ok(value) => HttpResponse::Ok().json(value),
+        Err(e) => {
+            tracing::error!("Error submitting response: {:?}", e);
+            HttpResponse::InternalServerError().finish()
+        }
     }
-
 }

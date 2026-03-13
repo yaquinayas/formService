@@ -9,8 +9,11 @@ Se probó el endpoint para obtener formulario por id
 
 Luego implementar la captura de respuestas.
 
+__
+
 Probar subir respuestas y probar todos los endpoints
 
 Futuro - Responses define domain/repositories/response_repository.rs mientras que forms tiene
 logica en application/usescases/forms.rs
+Definir el caso y actualizar para obtener formularios por ID de usuario
 Actualizar el repo de forms para aplicar CleanArchicture tomando como base el flujo de Responses

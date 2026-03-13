@@ -58,14 +58,28 @@ impl FormRepository for SqlxFormRepository {
     async fn create_new_version(
         &self,
         form_id: Uuid,
-        version: i32,
         structure: Value,
     ) -> Result<FormVersion, AppError> {
+        //transacción
+
+        let mut tx = self.pool.begin().await?;
+
+        let last_version = sqlx::query!(
+            r#"SELECT version FROM form_versions WHERE form_id = $1 ORDER BY version DESC LIMIT 1"#,
+            form_id
+        )
+        .fetch_optional(&mut *tx)
+        .await?;
+
+        let next_version = match last_version {
+            Some(record) => record.version + 1,
+            None => 1, // Si no hay versiones, esta será la primera
+        };
         
         let new_version = FormVersion {
             id: Uuid::new_v4(),
             form_id,
-            version,
+            version: next_version,
             structure,
         };
         

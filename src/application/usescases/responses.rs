@@ -1,63 +1,50 @@
+use async_trait::async_trait;
 use uuid::Uuid;
 use chrono::Utc;
 use serde_json::{Value, json};
 
 use crate::domain::response::{self, FormResponse, ResponseData};
-use crate::domain::repositories::response_repository::ResponseRepository;
-use crate:: domain::errors::DomainError;
+use crate::application::errors::AppError;
+#[async_trait]
+pub trait ResponseRepository: Send + Sync{
+    async fn submit_response(
+        &self,
+        response: FormResponse,
+        data: ResponseData,
+    ) -> Result<(), AppError>;
 
-pub struct SubmitResponseUseCase<R: ResponseRepository> {
-    pub repo: R,
 }
 
-impl<R: ResponseRepository> SubmitResponseUseCase<R> {
-    pub async fn execute(
+pub struct ResponseUseCase<R: ResponseRepository> {
+    repo: R,
+}
+
+impl <R: ResponseRepository> ResponseUseCase<R> {
+    pub fn new(repo: R) -> Self {
+        Self { repo}
+    }
+    pub async fn submit_response(
         &self,
         form_id: Uuid,
-        version_id: Uuid,
-        user_id: Option<Uuid>,
+        form_version_id: Uuid,
+        user_id: Uuid,
         data: Value,
         metadata: Option<Value>,
-        client_ip: Option<String>,
-        user_agent: Option<String>,
-    ) -> Result <Uuid, DomainError> {
-        let response_id = Uuid::new_v4();
-        
-        let mut final_metadata = json!({
-            "received_at": Utc::now(),
-            "client_ip": client_ip,
-            "user_agent": user_agent,
-        });
-
-        if let Some(extra) = metadata{
-            if let (Some(base),Some(extra_obj)) =
-                (final_metadata.as_object_mut(), extra.as_object()){
-                    for (k,v) in extra_obj{
-                        base.insert(k.clone(), v.clone());
-                    }
-                }
-        }
-
-
+    ) -> Result<(), AppError> {
         let response = FormResponse {
-            id: response_id,
+            id: Uuid::new_v4(),
             form_id,
-            form_version_id: version_id,
-            user_id,
+            form_version_id,
+            user_id: Some(user_id),
             submitted_at: Utc::now(),
-            metadata: final_metadata,
+            metadata: json!({}), // Aquí podrías agregar cualquier metadata adicional que necesites
         };
-
         let response_data = ResponseData {
             id: Uuid::new_v4(),
-            response_id,
+            response_id: response.id,
             data,
         };
-
-        self.repo.save(response, response_data).await?;
-
-        Ok(response_id)
-
+        self.repo.submit_response(response, response_data).await
     }
 
 }

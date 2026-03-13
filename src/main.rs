@@ -13,6 +13,8 @@ mod presentation;
 
 
 use application::usescases::forms::FormUseCase;
+use application::usescases::responses::ResponseUseCase;
+use infrastructure::persistence::sqlx::response_repo::SqlxResponseRepository;
 use infrastructure::persistence::sqlx::form_repo::SqlxFormRepository;
 use infrastructure::web::routes::register_routes;
 use crate::infrastructure::auth::jwt::JwtRs256Validator;
@@ -31,7 +33,9 @@ async fn main() -> std::io::Result<()> {
     let pool = PgPool::connect(&db_url).await.expect("Failed to create pool.");
 
     let repo = SqlxFormRepository::new(pool.clone());
+    let response_repo = SqlxResponseRepository::new(pool.clone());
     let usecase = Arc::new(FormUseCase::new(repo));
+    let response_usecase = Arc::new(ResponseUseCase::new(response_repo));
 
     let public_pem = std::fs::read("keys/public.pem")
         .expect("Failed to read public key");
@@ -45,6 +49,7 @@ async fn main() -> std::io::Result<()> {
     HttpServer::new(move || {
         App::new()
             .app_data(web::Data::new(usecase.clone()))
+            .app_data(web::Data::new(response_usecase.clone()))
             .app_data(web::Data::new(token_validator.clone()))
             .configure(register_routes)
     })

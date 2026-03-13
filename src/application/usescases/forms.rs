@@ -16,7 +16,6 @@ pub trait FormRepository: Send + Sync {
     async fn create_new_version(
         &self,
         form_id: Uuid,
-        version: i32,
         structure: Value,
     ) -> Result<FormVersion, AppError>;
     async fn get_version_form(&self, form_id: Uuid, version: i32) -> Result<FormVersion, AppError>;
@@ -68,7 +67,7 @@ impl<R: FormRepository> FormUseCase<R>{
         structure: Value,
     ) -> Result<FormVersion, AppError> {
         
-        self.repo.create_new_version(form_id, 1, structure).await
+        self.repo.create_new_version(form_id, structure).await
     }
     pub async fn get_version_form(&self, form_id: Uuid, version: i32) -> Result<FormVersion, AppError> {
         self.repo.get_version_form(form_id, version).await
