@@ -29,7 +29,7 @@ impl <R: ResponseRepository> ResponseUseCase<R> {
         form_version_id: Uuid,
         user_id: Uuid,
         data: Value,
-        metadata: Option<Value>,
+        _metadata: Option<Value>,
     ) -> Result<(), AppError> {
         let response = FormResponse {
             id: Uuid::new_v4(),
@@ -37,7 +37,7 @@ impl <R: ResponseRepository> ResponseUseCase<R> {
             form_version_id,
             user_id: Some(user_id),
             submitted_at: Utc::now(),
-            metadata: json!({}), // Aquí podrías agregar cualquier metadata adicional que necesites
+            metadata: _metadata.unwrap_or_else(|| json!({})), // metadata
         };
         let response_data = ResponseData {
             id: Uuid::new_v4(),

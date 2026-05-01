@@ -11,9 +11,17 @@ Luego implementar la captura de respuestas.
 
 __
 
-Probar subir respuestas y probar todos los endpoints
-
-Futuro - Responses define domain/repositories/response_repository.rs mientras que forms tiene
-logica en application/usescases/forms.rs
+✅Probar subir respuestas y probar todos los endpoints
+📋Validar si necesito devolver una respuesta adicional al registrar una respuesta. Actualmente 200ok
+📋Implementar obtener respuestas. Para ver la respuesta sea el mismo usuario o admin
+✅Validar que no está llegando metadata
+📋Ir actualizando todas las respuestas para usar common
 Definir el caso y actualizar para obtener formularios por ID de usuario
 Actualizar el repo de forms para aplicar CleanArchicture tomando como base el flujo de Responses
+Desarrollar el front administrativo
+
+--
+Definir una tabla para posteriormente administrar la encuesta que se quiere mostrar a los usuarios.
+-- Controlar la respuesta que llega para guardar metadata e información del formulario relacionado
+Received submit_response request with payload: Json(Object {"data": Object {"nombre": String("Yeferson"), "satisfaccion": String("baja")}, "form_id": String("95f48595-f408-4dcc-923a-f17c72ea843b"), "metadata": Object {"device": String("android"), "session_id": String("session_test")}, "version": Number(1)})
+

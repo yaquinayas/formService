@@ -1,12 +1,15 @@
+use actix_web::dev::AppService;
 use actix_web::{post, web, HttpResponse, HttpRequest};
 use uuid::Uuid;
 use std::path;
 use std::sync::Arc;
+use common::{ApiResponse};
 
 use crate::application::usescases::responses::ResponseUseCase;
 use crate::domain::form;
 use crate::infrastructure::persistence::sqlx::response_repo::SqlxResponseRepository;
 use crate::presentation::middleware::auth::AuthExtractor;
+
 
 
 pub async fn submit_response(
@@ -36,8 +39,12 @@ pub async fn submit_response(
         )
         .await
     {
-    Ok(value) => HttpResponse::Ok().json(value),
-        Err(e) => {
+    Ok(value) => {HttpResponse::Ok().json(ApiResponse {
+        success: true,
+        data: Some(value),
+        error: None,})
+    }
+    Err(e) => {
             tracing::error!("Error submitting response: {:?}", e);
             HttpResponse::InternalServerError().finish()
         }
