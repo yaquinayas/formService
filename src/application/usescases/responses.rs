@@ -12,7 +12,10 @@ pub trait ResponseRepository: Send + Sync{
         response: FormResponse,
         data: ResponseData,
     ) -> Result<(), AppError>;
-
+    async fn get_responses(&self) -> Result<Vec<FormResponse>, AppError>;
+    async fn get_responses_by_user(&self, user_id: Uuid) -> Result<Vec<FormResponse>, AppError>;
+    async fn get_response_by_id(&self, response_id: Uuid) -> Result<FormResponse, AppError>;
+    async fn get_response_data_by_id(&self, response_id: Uuid) -> Result<ResponseData, AppError>;
 }
 
 pub struct ResponseUseCase<R: ResponseRepository> {
@@ -47,4 +50,21 @@ impl <R: ResponseRepository> ResponseUseCase<R> {
         self.repo.submit_response(response, response_data).await
     }
 
+    pub async fn get_responses(&self) -> Result<Vec<FormResponse>, AppError> {
+        // Aquí podrías implementar la lógica para obtener las respuestas, por ejemplo, llamando a un método del repositorio
+        // return self.repo.get_responses().await;
+        self.repo.get_responses().await
+    }
+
+    pub async fn get_responses_by_user(&self, user_id: Uuid) -> Result<Vec<FormResponse>, AppError> {
+        self.repo.get_responses_by_user(user_id).await
+    }
+
+    pub async fn get_response_by_id(&self, response_id: Uuid) -> Result<FormResponse, AppError> {
+        self.repo.get_response_by_id(response_id).await
+    }
+    pub async fn get_response_data_by_id(&self, response_id: Uuid) -> Result<ResponseData, AppError> {
+        self.repo.get_response_data_by_id(response_id).await
+    }
 }
+

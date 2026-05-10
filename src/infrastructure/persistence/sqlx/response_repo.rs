@@ -52,5 +52,52 @@ impl ResponseRepository for SqlxResponseRepository {
         Ok(())
     }
 
+    async fn get_responses(&self) -> Result<Vec<FormResponse>, AppError> {
+        let responses = sqlx::query_as!(
+            FormResponse,
+            "SELECT id, form_id, form_version_id, user_id, submitted_at, metadata FROM forms_responses"
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        
+        Ok(responses)
+    }
+
+    async fn get_responses_by_user(&self, user_id: Uuid) -> Result<Vec<FormResponse>, AppError> {
+        let responses = sqlx::query_as!(
+            FormResponse,
+            "SELECT id, form_id, form_version_id, user_id, submitted_at, metadata FROM forms_responses WHERE user_id = $1",
+            user_id
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        
+        Ok(responses)
+    }
+
+    async fn get_response_by_id(&self, response_id: Uuid) -> Result<FormResponse, AppError> {
+        let response = sqlx::query_as!(
+            FormResponse,
+            "SELECT id, form_id, form_version_id, user_id, submitted_at, metadata FROM forms_responses WHERE id = $1",
+            response_id
+        )
+        .fetch_one(&self.pool)
+        .await?;
+        
+        Ok(response)
+    }
+
+    async fn get_response_data_by_id(&self, response_id: Uuid) -> Result<ResponseData, AppError> {
+        let response = sqlx::query_as!(
+            ResponseData,
+            "SELECT id, response_id, data FROM form_response_data WHERE response_id = $1",
+            response_id
+        )
+        .fetch_one(&self.pool)
+        .await?;
+        
+        Ok(response)
+    }
+
 }
 

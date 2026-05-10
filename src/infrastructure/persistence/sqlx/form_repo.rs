@@ -201,21 +201,38 @@ impl FormRepository for SqlxFormRepository {
         form_id: Uuid,
         version: i32,
         structure: Value,
+        name: String,
+        description: Option<String>,
     ) -> Result<FormVersion, AppError> {
         // Aquí iría la lógica para actualizar la estructura de una versión específica del formulario en la base de datos usando SQLx.
         // Asegúrate de manejar los errores adecuadamente y devolver la versión actualizada.
         
+        let mut tx = self.pool.begin().await?;
+
         sqlx::query!(
             "UPDATE form_versions SET structure = $1 WHERE form_id = $2 AND version = $3",
             structure,
             form_id,
             version
         )
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?;
-        
+
+        sqlx::query!(
+            "UPDATE forms SET name = $1, description = $2 WHERE id = $3",
+            name,
+            description,
+            form_id
+        )
+        .execute(&mut *tx)
+        .await?;
+
+        tx.commit().await?;
+        //devolver success
+
+    
         Ok(FormVersion {
-            id: Uuid::new_v4(), // Este ID no es correcto, deberías obtenerlo de la base de datos después de la actualización
+            id: Uuid::new_v4(), // Este ID no es relevante para la actualización
             form_id,
             version,
             structure,
@@ -245,13 +262,27 @@ impl FormRepository for SqlxFormRepository {
         
         Ok(())
     }
-    async fn archive_form(&self, form_id: Uuid) -> Result<(), AppError> {
+
+    async fn delete_version(&self, version_id: Uuid) -> Result<(), AppError> {
+        
+        sqlx::query!(
+            "DELETE FROM form_versions WHERE id = $1",
+            version_id
+        )
+        .execute(&self.pool)
+        .await?;
+        
+        Ok(())
+    }
+
+    async fn archive_form(&self, form_id: Uuid, state: bool) -> Result<(), AppError> {
         // Aquí iría la lógica para marcar un formulario como archivado en la base de datos usando SQLx.
         // Asegúrate de manejar los errores adecuadamente.
         
         sqlx::query!(
-            "UPDATE forms SET archived = true WHERE id = $1",
-            form_id
+            "UPDATE forms SET archived = $2 WHERE id = $1",
+            form_id,
+            state
         )
         .execute(&self.pool)
         .await?;

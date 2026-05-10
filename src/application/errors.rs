@@ -8,4 +8,6 @@ pub enum AppError {
     FormAlreadyExists,
     #[error("Unexpected error")]
     Unexpected,
+    #[error("Validation error: {0}")]
+    Validation(String),
 }

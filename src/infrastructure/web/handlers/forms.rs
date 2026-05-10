@@ -1,4 +1,6 @@
+use actix_web::web::Payload;
 use actix_web::{web, HttpResponse};
+use common::ApiResponse;
 use uuid::Uuid;
 use std::sync::Arc;
 
@@ -139,7 +141,7 @@ pub async fn update_form_version(
     let (form_id, version) = path.into_inner();
     
     let structure = payload.into_inner();
-
+    
     match usecase.update_form_version(form_id, version ,structure).await {
         Ok(version) => HttpResponse::Ok().json(version),
         Err(e) => {
@@ -152,12 +154,21 @@ pub async fn update_form_version(
 pub async fn archive_form(
     AuthExtractor(_user): AuthExtractor,
     path: web::Path<Uuid>,
+    payload: web::Json<serde_json::Value>,
     usecase: web::Data<Arc<FormUseCase<SqlxFormRepository>>>,
 ) -> HttpResponse {
     let form_id = path.into_inner();
+    let state_form = payload.into_inner().get("archived")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true);
+    tracing::info!("Archiving form with id: {:?}, state: {:?}", form_id, state_form);
 
-    match usecase.archive_form(form_id).await {
-        Ok(()) => HttpResponse::Ok().finish(),
+    match usecase.archive_form(form_id, state_form).await {
+        Ok(value) => HttpResponse::Ok().json(ApiResponse {
+            success: true,
+            data: Some(value),
+            error: None,
+        }),
         Err(e) => {
             tracing::error!("Error archiving form: {:?}", e);
             HttpResponse::InternalServerError().finish()
@@ -173,9 +184,33 @@ pub async fn delete_form(
     let form_id = path.into_inner();
 
     match usecase.delete_form(form_id).await {
-        Ok(()) => HttpResponse::Ok().finish(),
+        Ok(value) => HttpResponse::Ok().json(ApiResponse{
+            success:true,
+            data: Some(value),
+            error:None
+        }),
         Err(e) => {
             tracing::error!("Error deleting form: {:?}", e);
+            HttpResponse::InternalServerError().finish()
+        }
+    }
+}
+
+pub async fn delete_version(
+    AuthExtractor(_user): AuthExtractor,
+    path: web::Path<Uuid>,
+    usecase: web::Data<Arc<FormUseCase<SqlxFormRepository>>>,
+) -> HttpResponse {
+    let version_id = path.into_inner();
+
+    match usecase.delete_version(version_id).await {
+        Ok(value) => HttpResponse::Ok().json(ApiResponse{
+            success:true,
+            data: Some(value),
+            error:None
+        }),
+        Err(e) => {
+            tracing::error!("Error deleting version: {:?}", e);
             HttpResponse::InternalServerError().finish()
         }
     }

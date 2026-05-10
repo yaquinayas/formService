@@ -1,5 +1,6 @@
 use actix_web::dev::AppService;
 use actix_web::{post, web, HttpResponse, HttpRequest};
+use reqwest::Response;
 use uuid::Uuid;
 use std::path;
 use std::sync::Arc;
@@ -46,6 +47,80 @@ pub async fn submit_response(
     }
     Err(e) => {
             tracing::error!("Error submitting response: {:?}", e);
+            HttpResponse::InternalServerError().finish()
+        }
+    }
+}
+pub async fn get_responses(
+    AuthExtractor(_user): AuthExtractor,
+    usecase: web::Data<Arc<ResponseUseCase<SqlxResponseRepository>>>,
+) -> HttpResponse {
+    
+    match usecase.get_responses().await {
+        Ok(responses) => HttpResponse::Ok().json(ApiResponse {
+            success: true,
+            data: Some(responses),
+            error: None,
+        }),
+        Err(e) => {
+            tracing::error!("Error fetching responses: {:?}", e);
+            HttpResponse::InternalServerError().finish()
+        }
+    }
+}
+
+pub async fn responses_by_user(
+    AuthExtractor(_user): AuthExtractor,
+    path: web::Path<Uuid>,
+    usecase: web::Data<Arc<ResponseUseCase<SqlxResponseRepository>>>,
+) -> HttpResponse {
+    let user_id = path.into_inner();
+    match usecase.get_responses_by_user(user_id).await {
+        Ok(responses) => HttpResponse::Ok().json(ApiResponse {
+            success: true,
+            data: Some(responses),
+            error: None,
+        }),
+        Err(e) => {
+            tracing::error!("Error fetching responses by user: {:?}", e);
+            HttpResponse::InternalServerError().finish()
+        }
+    }
+}
+
+pub async fn response_by_id(
+    AuthExtractor(_user): AuthExtractor,
+    path: web::Path<Uuid>,
+    usecase: web::Data<Arc<ResponseUseCase<SqlxResponseRepository>>>,
+) -> HttpResponse {
+    let response_id = path.into_inner();
+    match usecase.get_response_by_id(response_id).await {
+        Ok(response) => HttpResponse::Ok().json(ApiResponse {
+            success: true,
+            data: Some(response),
+            error: None,
+        }),
+        Err(e) => {
+            tracing::error!("Error fetching response by id: {:?}", e);
+            HttpResponse::InternalServerError().finish()
+        }
+    }
+}
+
+pub async fn response_data_by_id(
+    AuthExtractor(_user): AuthExtractor,
+    path: web::Path<Uuid>,
+    usecase: web::Data<Arc<ResponseUseCase<SqlxResponseRepository>>>,
+) -> HttpResponse {
+    let response_id = path.into_inner();
+    match usecase.get_response_data_by_id(response_id).await {
+        Ok(response) => HttpResponse::Ok().json(ApiResponse {
+            success: true,
+            data: Some(response),
+            error: None,
+        }),
+        Err(e) => {
+            tracing::error!("Error fetching response data by id: {:?}", e);
             HttpResponse::InternalServerError().finish()
         }
     }

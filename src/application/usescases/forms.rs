@@ -28,10 +28,12 @@ pub trait FormRepository: Send + Sync {
         form_id: Uuid, 
         version: i32, 
         structure: Value,
+        name: String,
+        description: Option<String>,
     ) -> Result<FormVersion, AppError>;
-    async fn archive_form(&self, form_id: Uuid) -> Result<(), AppError>;
+    async fn archive_form(&self, form_id: Uuid, state: bool) -> Result<(), AppError>;
     async fn delete_form(&self, form_id: Uuid) -> Result<(), AppError>;
-
+    async fn delete_version(&self, version_id: Uuid) -> Result<(), AppError>;
 }
 //Lógica pura de casos de uso -> Aqui no se sabe como se guarda o recupera la información
 pub struct FormUseCase<R: FormRepository> {
@@ -92,13 +94,29 @@ impl<R: FormRepository> FormUseCase<R>{
         version: i32,
         structure: Value,
     ) -> Result<FormVersion, AppError> {
-        self.repo.update_form_version(form_id, version, structure).await
+        let structure_form =structure.get("structure")
+        .ok_or(AppError::Validation("Missing 'structure'".into()))?
+        .clone();
+        let name_form = structure.get("name")
+        .ok_or(AppError::Validation("Missing 'name'".into()))?
+        .as_str()
+        .map(String::from)
+        .unwrap_or_else(|| "Untitled Form".to_string());
+        let desc_form = structure.get("description")
+        .ok_or(AppError::Validation("Missing 'description'".into()))?
+        .as_str()
+        .map(String::from);
+    
+        self.repo.update_form_version(form_id, version, structure_form, name_form, desc_form).await
     }
-    pub async fn archive_form(&self, form_id: Uuid) -> Result<(), AppError> {
-        self.repo.archive_form(form_id).await
+    pub async fn archive_form(&self, form_id: Uuid, state: bool) -> Result<(), AppError> {
+        self.repo.archive_form(form_id, state).await
     }
     pub async fn delete_form(&self, form_id: Uuid) -> Result<(), AppError> {
         self.repo.delete_form(form_id).await
+    }
+    pub async fn delete_version(&self, version_id: Uuid) -> Result<(), AppError> {
+        self.repo.delete_version(version_id).await
     }
     
 }

@@ -17,8 +17,14 @@ __
 ✅Validar que no está llegando metadata
 📋Ir actualizando todas las respuestas para usar common
 Definir el caso y actualizar para obtener formularios por ID de usuario
-Actualizar el repo de forms para aplicar CleanArchicture tomando como base el flujo de Responses
+📋Actualizar el repo de forms para aplicar CleanArchicture tomando como base el flujo de Responses - success: true
+se maneja en el handler
 Desarrollar el front administrativo
+📋Manejar los errores cuando no encuentre resultados
+-routes response and delete
+//validar este escenario porque llega info adicional a la version..
+//validar que cuando se borre algo si exista en efecto la respuesta
+-->Voy definiendo como responder a todas respuestas
 
 --
 Definir una tabla para posteriormente administrar la encuesta que se quiere mostrar a los usuarios.
