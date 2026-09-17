@@ -37,7 +37,9 @@ async fn main() -> std::io::Result<()> {
     let usecase = Arc::new(FormUseCase::new(repo));
     let response_usecase = Arc::new(ResponseUseCase::new(response_repo));
 
-    let public_pem = std::fs::read("keys/public.pem")
+    let public_pem_path = env::var("JWT_PUBLIC_PEM_PATH")
+        .unwrap_or_else(|_| "./keys/public.pem".to_owned());
+    let public_pem = std::fs::read(&public_pem_path)
         .expect("Failed to read public key");
     
     let decoding_key = DecodingKey::from_rsa_pem(&public_pem)
@@ -46,6 +48,11 @@ async fn main() -> std::io::Result<()> {
     let token_validator: Arc<dyn TokenValidator> = Arc::new(
         JwtRs256Validator { decoding_key}
     );
+    let port = env::var("PORT")
+        .unwrap_or_else(|_| "8081".to_owned())
+        .parse::<u16>()
+        .map_err(|err| std::io::Error::new(std::io::ErrorKind::InvalidInput, err))?;
+
     HttpServer::new(move || {
         App::new()
             .app_data(web::Data::new(usecase.clone()))
@@ -53,8 +60,8 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(token_validator.clone()))
             .configure(register_routes)
     })
-    .bind(("0.0.0.0", 8081))?
+    .bind(("0.0.0.0", port))?
     .run()
     .await
 }
-    
+

@@ -1,4 +1,4 @@
-use actix_web::web;
+use actix_web::{web, HttpResponse};
 
 use super::handlers::forms::{new_form, new_version_form,
      version_form, last_version_form, versions_form, list_forms_user, form_by_id, 
@@ -16,6 +16,9 @@ use super::handlers::responses::{
 };
 
 pub fn register_routes(cfg: &mut web::ServiceConfig) {
+    cfg.route("/health", web::get().to(|| async {
+        HttpResponse::Ok().json(serde_json::json!({ "status": "ok" }))
+    }));
     cfg.service(
         web::scope("/forms")
             .route("/{form_id}/versions/{version_id}/saveresponse", web::post().to(submit_response))

@@ -25,6 +25,9 @@ Desarrollar el front administrativo
 //validar este escenario porque llega info adicional a la version..
 //validar que cuando se borre algo si exista en efecto la respuesta
 -->Voy definiendo como responder a todas respuestas
+📋Actualizar las routers para que no tengan nombres dicientes. Apoyarse en los metodos
+Ej:si es para obtener algo usar el get y quitar del nombre de la ruta
+
 
 --
 Definir una tabla para posteriormente administrar la encuesta que se quiere mostrar a los usuarios.
