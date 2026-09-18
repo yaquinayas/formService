@@ -10,7 +10,7 @@
 
 # Archivos de dependencias y build
 Cargo.lock
-
+*.env
 # Archivos de logs, temporales y sistema
 *.log
 *.tmp
