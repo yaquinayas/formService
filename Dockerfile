@@ -11,7 +11,8 @@ RUN mkdir src && printf 'fn main() {}\n' > src/main.rs && \
     cargo build --release --locked && rm -rf src
 COPY src ./src
 COPY .sqlx ./.sqlx
-RUN echo "Building for ${TARGETARCH}: $(rustc -vV | sed -n 's/^host: //p')" && \
+RUN cargo clean --release -p formservice_CA && \
+    echo "Building for ${TARGETARCH}: $(rustc -vV | sed -n 's/^host: //p')" && \
     SQLX_OFFLINE=true cargo build --release --locked
 
 FROM debian:bookworm-slim AS runtime
