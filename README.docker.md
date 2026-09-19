@@ -2,11 +2,13 @@
 
 ## Requisitos
 
-Docker con BuildKit y Compose v2, `../common` (dependencia local existente),
-`Cargo.lock` y `keys/public.pem`. El repositorio ignora `Cargo.lock`: en un checkout
-nuevo ejecuta `cargo generate-lockfile` antes de construir.
-Las macros SQLx necesitan acceso a una BD con el esquema existente durante la
-compilación. La URL se pasa mediante un secreto BuildKit y no se guarda en la imagen.
+Docker y Compose v2, `Cargo.lock` y `keys/public.pem`.
+`docker/common` contiene una copia de la dependencia local `../common` para que
+Cloud Build pueda construir usando solo este repositorio. Si cambia `../common`,
+actualiza esa copia antes de publicar.
+Las macros SQLx usan la metadata versionada en `.sqlx` durante la compilación.
+Tras cambiar el esquema o las consultas, actualízala con `cargo sqlx prepare`
+contra una BD con el esquema vigente.
 
 ## Local
 
@@ -46,28 +48,25 @@ Para exigir validación de certificado y nombre del servidor usa:
 postgres://USER:PASSWORD@DB_HOST:5432/DATABASE?sslmode=verify-full&sslrootcert=/app/certs/server-ca.pem
 ```
 
-Monta la CA en esa ruta en ejecución y proporciona una ruta accesible desde el
-builder para compilar las macros SQLx. `sslmode=require` exige cifrado; para
+Monta la CA en esa ruta en ejecución. `sslmode=require` exige cifrado; para
 validar identidad utiliza `verify-full`. La imagen incluye certificados CA del
 sistema. No modifica la configuración TLS del servidor PostgreSQL.
 
 ## Google Cloud Run
 
 Cloud Run necesita `linux/amd64`, incluso cuando el equipo local es ARM64.
-La aplicación escucha en `0.0.0.0:$PORT`, con 8081 por defecto; Cloud Run termina
+La aplicación escucha en `0.0.0.0:$PORT`; la imagen usa 8080 por defecto y
+Compose publica el servicio local en 8081. Cloud Run termina
 el TLS HTTP. Sustituye los valores siguientes por recursos existentes.
-La BD debe ser accesible desde el builder y desde Cloud Run.
+La BD debe ser accesible desde Cloud Run en ejecución.
 
 ```sh
 export IMAGE=REGION-docker.pkg.dev/PROJECT/REPOSITORY/formservice-ca:VERSION
-# DATABASE_URL debe estar exportada y apuntar a la BD de compilación.
 docker buildx build --platform linux/amd64 \
-  --build-context common=../common \
-  --secret id=database_url,env=DATABASE_URL \
   -t "$IMAGE" --push .
 
 gcloud run deploy formservice-ca --image "$IMAGE" --region REGION \
-  --port 8081 \
+  --port 8080 \
   --set-env-vars JWT_PUBLIC_PEM_PATH=/app/keys/public.pem \
   --set-secrets DATABASE_URL=DATABASE_URL_SECRET:latest,/app/keys/public.pem=JWT_PUBLIC_PEM_SECRET:latest
 ```
